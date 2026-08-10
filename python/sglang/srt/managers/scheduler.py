@@ -2077,13 +2077,7 @@ class Scheduler(
         session_id = (
             recv_req.session_params.id if recv_req.session_params is not None else None
         )
-        # Radix-native sessions use only the top-level session_id.
-        radix_native_session = (
-            recv_req.session_id is not None
-            and self.server_args.enable_session_radix_cache
-        )
-
-        if session_id is None or radix_native_session:
+        if session_id is None:
             # Normal non-session request, or a radix-native session request
             if recv_req.input_embeds is not None:
                 # Generate fake input_ids based on the length of input_embeds

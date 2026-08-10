@@ -535,11 +535,25 @@ class TestGenerateReqInputNormalization(CustomTestCase):
         self.assertIsNone(req.session_params)
         self.assertEqual(req[2].session_id, "session1")
 
-        with self.assertRaisesRegex(ValueError, "cannot both be set"):
+        same_id = GenerateReqInput(
+            text="Hello",
+            session_id="explicit",
+            session_params={"id": "explicit"},
+        )
+        same_id.normalize_batch_and_arguments()
+        self.assertEqual(same_id.session_params["id"], "explicit")
+
+        missing_nested_id = GenerateReqInput(
+            text="Hello", session_id="explicit", session_params={}
+        )
+        missing_nested_id.normalize_batch_and_arguments()
+        self.assertEqual(missing_nested_id.session_params["id"], "explicit")
+
+        with self.assertRaisesRegex(ValueError, "session_id must match session_params.id"):
             GenerateReqInput(
                 text="Hello",
                 session_id="explicit",
-                session_params={"id": "legacy"},
+                session_params={"id": "different"},
             ).normalize_batch_and_arguments()
 
     def test_getitem_method(self):

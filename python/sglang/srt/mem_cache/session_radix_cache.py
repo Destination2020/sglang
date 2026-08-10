@@ -29,6 +29,10 @@ class SessionRadixCacheMixin:
     def _reset_session_radix_state(self) -> None:
         self._session_leaves = defaultdict(set)
         self._closed_session_ids = OrderedDict()
+        self._tagged_leaves_total = 0
+        self._released_sessions_total = 0
+        self._released_nodes_total = 0
+        self._last_release_indexed = 0
 
     def _ensure_session_radix_state(self) -> None:
         if not hasattr(self, "_session_leaves"):
@@ -73,6 +77,7 @@ class SessionRadixCacheMixin:
                 node.session_ids = session_ids
             session_ids.add(sid)
             self._session_leaves[sid].add(node)
+            self._tagged_leaves_total += 1
             logger.debug(
                 "tag session %s: node=%d holders=%d indexed=%d",
                 sid,
@@ -112,6 +117,9 @@ class SessionRadixCacheMixin:
                 self._delete_leaf(node)
                 freed += 1
                 node = parent
+        self._last_release_indexed = len(indexed)
+        self._released_sessions_total += 1
+        self._released_nodes_total += freed
         logger.info(
             "release_session %s: indexed %d leaves, freed %d nodes",
             session_id,
@@ -119,3 +127,17 @@ class SessionRadixCacheMixin:
             freed,
         )
         return freed
+
+    def session_radix_stats(self) -> dict:
+        """Return diagnostic counters for session-radix-cache tagging and release."""
+        self._ensure_session_radix_state()
+        return {
+            "tagged_leaves": self._tagged_leaves_total,
+            "live_sessions": len(self._session_leaves),
+            "live_tagged_leaves": sum(
+                len(leaves) for leaves in self._session_leaves.values()
+            ),
+            "released_sessions": self._released_sessions_total,
+            "released_nodes": self._released_nodes_total,
+            "last_release_indexed": self._last_release_indexed,
+        }

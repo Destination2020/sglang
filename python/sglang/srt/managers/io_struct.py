@@ -347,7 +347,13 @@ class GenerateReqInput:
         self._validate_inputs()
         self._determine_batch_size()
         if self.session_id is not None and self.session_params is not None:
-            raise ValueError("session_id and session_params cannot both be set.")
+            session_params_id = self.session_params.get("id")
+            if session_params_id is None:
+                self.session_params["id"] = self.session_id
+            elif session_params_id != self.session_id:
+                raise ValueError(
+                    "session_id must match session_params.id when both are set."
+                )
         self._handle_parallel_sampling()
 
         if self.is_single:
